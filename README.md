@@ -1,47 +1,92 @@
-### Stepper Widget Demo 
+# Cancer Care Pathway Coordinator: Mission-Based Reinforcement Learning
 
-## Description
+**Mission:** use AI and software to reduce delays in starting treatment for non-communicable diseases
+(here: suspected cancer) in Rwanda and beyond.
 
-This project demonstrates the use of stepper flutter widget, through a simple user registration process. The app shows how the work that can be done consecutively on one or many pages can be arranged in steps for example; Step1 > step2 >step3 and so on...
+A care-coordinator agent decides, at every step, which stage of a hospital diagnostic pathway to serve next.
+Patients wait in queues (registration → triage → consultation → imaging/biopsy → results review → optional CT →
+referral → treatment). Capacity is limited, urgent patients cost more to delay, and waiting too long makes a patient's
+condition worsen. Four algorithms, **DQN, REINFORCE, PPO and A2C** (all implemented with **TorchRL**), are trained and
+compared on the same custom Gymnasium environment.
 
-This improves user-experience and the form easily completed.
+- Video demo: `<ADD VIDEO LINK>`
+- Report: submitted on Canvas (PDF/Word)
 
-## Demo Use case
+## Quick start (uv only)
 
- Tthis is a multi-step user Registration, where every step collects the specific user information before continuing or moving to the next step.
+```bash
+git clone https://github.com/<your-username>/singizwa_rl_summative.git
+cd singizwa_rl_summative
+uv sync                 # installs all dependencies
+uv run main.py          # GUI demo of the best trained agent (3 episodes)
+uv run pytest           # reward and environment tests
+```
 
- ## How To Run
-1. Clone The Github Repository
- Repository link:
-   https://github.com/shomere/stepper_widget
+Trained models are included in `models/`, so the demo works immediately after cloning.
 
-2. Navigate into the project folder
-3.Run:
-    flutter pub get 
-    flutter run
+## Watch the agent (GUI + terminal output)
 
-### Demonstrated Properties
+```bash
+uv run play.py                                  # best model overall (DQN run 1)
+uv run play.py --algo ppo --episodes 3 --fps 4  # choose an algorithm, slow it down
+uv run play.py --no-gui                         # terminal log only
+```
 
-## 1. currentStep
-    .Controls which step is currently active
-    .Default value is 0
-    .Used to manage navigation between steps
+The window shows pathway stages as columns and patients as dots (green routine, orange urgent, red critical; the number
+is the steps waited), plus resource slots, step, return and the last action. The terminal prints each decision.
 
-## 2. type
-    Defines the layout of the Stepper
-    Options:
-        .StepperType.vertical (default)
-        .StepperType.horizontal
-        .Changes how steps are displayed on the screen
+## Re-train and re-analyze
 
-## 3. isActive
-    .Determines whether a step is highlighted
-    .Helps indicate progress visually
-    .Set using conditions like currentStep >= index
+```bash
+uv run main.py train --algo ppo                         # one default run
+uv run main.py train --algo all --sweep                 # 10 runs x 4 algorithms (80,000 steps each)
+uv run main.py train --algo dqn --sweep --only 0 1 2    # only some runs of a sweep
+uv run main.py analyze                                  # tables, best models, report figures, generalization
+uv run main.py snapshot                                 # environment pictures -> assets/
+```
 
-### Screenshots
-1 /home/singizwa/AndroidStudioProjects/stepper_widget/linux/Screenshot from 2026-03-17 16-58-25.png
-2./home/singizwa/AndroidStudioProjects/stepper_widget/lib/Screenshot from 2026-03-17 17-14-16.png
+Outputs: `logs/<algo>/run_XX.json` (curves for every run), `logs/<algo>_summary.csv` and `logs/tables.md`
+(hyperparameter tables), `models/<dqn|pg>/<algo>_best.pt`, `assets/fig_*.png`, `logs/generalization.csv`.
 
-### Notes
-This project was the about the Widget Presentation Assignment.
+## Project structure
+
+```
+main.py                 entry point (demo / train / analyze / snapshot)
+play.py                 run a trained agent with GUI and terminal log
+pyproject.toml, uv.lock dependencies (managed with uv)
+environment/            custom_env.py (Gymnasium env), reward.py, rendering.py (pygame)
+training/               dqn_training.py, pg_training.py (REINFORCE, PPO, A2C), configs.py (10-run sweeps),
+                        analysis.py (tables, plots, generalization), common.py
+models/                 saved checkpoints (dqn/, pg/); *_best.pt = best run of each algorithm
+logs/                   training curves, summary tables
+assets/                 environment pictures and report figures
+tests/                  unit tests
+```
+
+## Environment summary
+
+- **Actions (Discrete 7):** wait, triage, consult, order imaging/biopsy, review results, order CT, refer. Inside each action the most urgent eligible patient is served.
+- **Observation (32 floats in [0, 1]):** patients per stage, critical patients per stage, longest wait per stage, free imaging / CT / referral slots, time elapsed, fraction treated.
+- **Reward:** `-0.1 × urgency` per waiting patient per step; `-5` when a patient worsens; `+10` when treatment starts (`+5` if within 60 steps); `+1` for a valid step forward; `-1` for an invalid action; `-0.5` for waiting while a useful action exists. Delay weighs most, by design.
+- **Start state:** 8-12 patients at random stages, urgency and waiting times. **Terminal:** all patients treated, or 120 steps.
+
+## Results (80,000 environment steps per run, 10 runs per algorithm)
+
+| Method | Best run | Mean reward (20 unseen episodes) | Generalization (50 unseen start states) |
+|---|---|---|---|
+| DQN | 1 | 155.7 | 150.8 ± 17.0 |
+| PPO | 3 | 154.0 | 149.2 ± 16.9 |
+| A2C | 10 | 150.5 | 146.0 ± 16.4 |
+| REINFORCE | 9 | 148.5 | 145.3 ± 17.3 |
+| Hand-written rule (serve furthest-along patient first) | – | – | 149.7 ± 16.6 |
+| Random | – | – | −82.4 ± 73.2 |
+
+All four methods treat 100% of patients on unseen start states. Final performance is statistically close; the methods
+differ mainly in learning speed and robustness (DQN and PPO were the most robust across hyperparameters). The agents
+matched, but did not beat, the simple hand-written rule.
+
+## Honest limitations
+
+This is a **simulation**. Capacities, turnaround times, the 35% inconclusive-imaging rate and the worsening thresholds
+are assumptions, not clinical data. Each configuration was run with one seed, so small differences between methods may
+be noise. The results compare RL methods on a simulated task and are not clinical findings.
