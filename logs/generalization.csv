@@ -1,0 +1,7 @@
+Policy,Mean Return,Std,Treated %,Mean Wait (steps),Worsened %
+DQN,150.8,17.0,100,31.4,0
+REINFORCE,145.3,17.3,100,31.9,0
+PPO,149.2,16.9,100,31.3,0
+A2C,146.0,16.4,100,31.6,1
+Random,-82.4,73.2,89,-,-
+Rule: latest stage first,149.7,16.6,100,-,-

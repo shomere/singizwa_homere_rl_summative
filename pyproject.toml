@@ -1,0 +1,26 @@
+[project]
+name = "singizwa-rl-summative"
+version = "0.1.0"
+description = "Mission-based RL: cancer care pathway coordinator (DQN, REINFORCE, PPO, A2C with TorchRL)"
+requires-python = ">=3.10,<3.13"
+dependencies = [
+    "numpy>=1.26",
+    "gymnasium>=0.29",
+    "pygame>=2.5",
+    "torch>=2.2",
+    "tensordict>=0.5",
+    "torchrl>=0.5",
+    "matplotlib>=3.8",
+    "pandas>=2.1",
+    "tabulate>=0.9",
+]
+
+[tool.uv]
+package = false
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
