@@ -9,7 +9,7 @@ referral → treatment). Capacity is limited, urgent patients cost more to delay
 condition worsen. Four algorithms, **DQN, REINFORCE, PPO and A2C** (all implemented with **TorchRL**), are trained and
 compared on the same custom Gymnasium environment.
 
-- Video demo: `<ADD VIDEO LINK>`
+- Video demo: https://youtube.com/live/8HcRkhoWP0k?feature=share
 - Report: submitted on Canvas (PDF/Word)
 
 ## Quick start (uv only)
@@ -51,7 +51,7 @@ Outputs: `logs/<algo>/run_XX.json` (curves for every run), `logs/<algo>_summary.
 ## Project structure
 
 ```
-main.py                 entry point (demo / train / analyze / snapshot)
+main.py                 entry point (demo/train / analyze / snapshot)
 play.py                 run a trained agent with GUI and terminal log
 pyproject.toml, uv.lock dependencies (managed with uv)
 environment/            custom_env.py (Gymnasium env), reward.py, rendering.py (pygame)
